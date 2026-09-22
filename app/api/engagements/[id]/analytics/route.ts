@@ -1,5 +1,6 @@
 import { NextRequest, NextResponse } from "next/server";
 import { requireFacilitator } from "@/lib/api-auth";
+import { requireSupabaseConfig } from "@/lib/supabase/server";
 
 const STOPWORDS = new Set([
   "the", "a", "an", "and", "or", "but", "is", "are", "was", "were", "be",
@@ -15,6 +16,9 @@ export async function GET(
   req: NextRequest,
   { params }: { params: { id: string } }
 ) {
+  const configError = requireSupabaseConfig();
+  if (configError) return configError;
+
   const auth = await requireFacilitator(req);
   if (!auth) return NextResponse.json({ error: "Unauthorized" }, { status: 401 });
   const { user, supabase } = auth;

@@ -1,9 +1,12 @@
 import { NextRequest, NextResponse } from "next/server";
-import { createServerSupabase } from "@/lib/supabase/server";
+import { createServerSupabase, requireSupabaseConfig } from "@/lib/supabase/server";
 
 // POST /api/ratings — save (or update) a participant's star rating for a
 // response. No auth. One rating per (response, participant_hash).
 export async function POST(req: NextRequest) {
+  const configError = requireSupabaseConfig();
+  if (configError) return configError;
+
   const body = await req.json().catch(() => null);
   const { response_id, participant_hash, stars } = body ?? {};
 

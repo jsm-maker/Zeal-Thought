@@ -1,5 +1,5 @@
 import { NextRequest, NextResponse } from "next/server";
-import { createServerSupabase } from "@/lib/supabase/server";
+import { createServerSupabase, requireSupabaseConfig } from "@/lib/supabase/server";
 
 // GET /api/invite/[token] — fetch engagement by invite token. No auth:
 // this is the public link participants open. Excludes facilitator_id.
@@ -7,6 +7,9 @@ export async function GET(
   req: NextRequest,
   { params }: { params: { token: string } }
 ) {
+  const configError = requireSupabaseConfig();
+  if (configError) return configError;
+
   const supabase = createServerSupabase();
 
   const { data, error } = await supabase

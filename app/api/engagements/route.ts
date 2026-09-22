@@ -1,8 +1,12 @@
 import { NextRequest, NextResponse } from "next/server";
 import { requireFacilitator } from "@/lib/api-auth";
+import { requireSupabaseConfig } from "@/lib/supabase/server";
 
 // GET /api/engagements — list the calling facilitator's engagements (auth).
 export async function GET(req: NextRequest) {
+  const configError = requireSupabaseConfig();
+  if (configError) return configError;
+
   const auth = await requireFacilitator(req);
   if (!auth) return NextResponse.json({ error: "Unauthorized" }, { status: 401 });
   const { user, supabase } = auth;
@@ -44,6 +48,9 @@ export async function GET(req: NextRequest) {
 
 // POST /api/engagements — create a new engagement (auth).
 export async function POST(req: NextRequest) {
+  const configError = requireSupabaseConfig();
+  if (configError) return configError;
+
   const auth = await requireFacilitator(req);
   if (!auth) return NextResponse.json({ error: "Unauthorized" }, { status: 401 });
   const { user, supabase } = auth;

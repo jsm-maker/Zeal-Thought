@@ -2,10 +2,14 @@
 
 import { FormEvent, useEffect, useState } from "react";
 import Link from "next/link";
-import { getSupabase } from "@/lib/supabase/client";
+import { getSupabase, isSupabaseConfigured } from "@/lib/supabase/client";
 import type { EngagementSummary } from "@/types";
 
+const NOT_CONFIGURED_MESSAGE =
+  "Supabase isn't connected yet — set NEXT_PUBLIC_SUPABASE_URL and NEXT_PUBLIC_SUPABASE_ANON_KEY on this deployment to enable login.";
+
 export default function DashboardPage() {
+  const configured = isSupabaseConfigured();
   const [sessionEmail, setSessionEmail] = useState<string | null | undefined>(undefined);
   const [email, setEmail] = useState("");
   const [password, setPassword] = useState("");
@@ -15,6 +19,10 @@ export default function DashboardPage() {
   const [loadError, setLoadError] = useState<string | null>(null);
 
   useEffect(() => {
+    if (!configured) {
+      setSessionEmail(null);
+      return;
+    }
     const supabase = getSupabase();
     supabase.auth.getSession().then(({ data }) => {
       setSessionEmail(data.session?.user.email ?? null);
@@ -23,7 +31,7 @@ export default function DashboardPage() {
       setSessionEmail(session?.user.email ?? null);
     });
     return () => sub.subscription.unsubscribe();
-  }, []);
+  }, [configured]);
 
   useEffect(() => {
     if (!sessionEmail) return;
@@ -50,6 +58,10 @@ export default function DashboardPage() {
 
   async function handleLogin(e: FormEvent) {
     e.preventDefault();
+    if (!configured) {
+      setLoginError(NOT_CONFIGURED_MESSAGE);
+      return;
+    }
     setLoginError(null);
     setLoggingIn(true);
     const { error } = await getSupabase().auth.signInWithPassword({ email, password });
@@ -58,7 +70,8 @@ export default function DashboardPage() {
   }
 
   async function handleLogout() {
-    await getSupabase().auth.signOut();
+    if (configured) await getSupabase().auth.signOut();
+    setSessionEmail(null);
     setEngagements([]);
   }
 
@@ -78,6 +91,11 @@ export default function DashboardPage() {
           className="w-full max-w-sm space-y-4 rounded-xl bg-card p-8 shadow-sm"
         >
           <h1 className="text-xl font-bold text-primary">Facilitator Login</h1>
+          {!configured && (
+            <p className="rounded-lg bg-yellow-50 p-3 text-sm text-yellow-800">
+              {NOT_CONFIGURED_MESSAGE}
+            </p>
+          )}
           <input
             type="email"
             required

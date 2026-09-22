@@ -1,8 +1,24 @@
 import { createClient } from "@supabase/supabase-js";
+import { NextResponse } from "next/server";
 
 const supabaseUrl = process.env.NEXT_PUBLIC_SUPABASE_URL!;
 const supabaseAnonKey = process.env.NEXT_PUBLIC_SUPABASE_ANON_KEY!;
 const serviceRoleKey = process.env.SUPABASE_SERVICE_ROLE_KEY;
+
+/**
+ * Route handlers call this first and return early on a non-null result.
+ * Without it, an empty/missing URL makes createClient() throw, which
+ * Next.js turns into an opaque 500 instead of a clear, catchable error.
+ */
+export function requireSupabaseConfig(): NextResponse | null {
+  if (!supabaseUrl || !supabaseAnonKey) {
+    return NextResponse.json(
+      { error: "Supabase is not configured on this deployment yet." },
+      { status: 503 }
+    );
+  }
+  return null;
+}
 
 /**
  * Server-side client for API routes.

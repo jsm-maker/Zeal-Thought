@@ -2,10 +2,11 @@
 
 import { FormEvent, useState } from "react";
 import { useRouter } from "next/navigation";
-import { getSupabase } from "@/lib/supabase/client";
+import { getSupabase, isSupabaseConfigured } from "@/lib/supabase/client";
 
 export default function CreateEngagementPage() {
   const router = useRouter();
+  const configured = isSupabaseConfigured();
   const [question, setQuestion] = useState("");
   const [description, setDescription] = useState("");
   const [startDate, setStartDate] = useState("");
@@ -76,6 +77,12 @@ export default function CreateEngagementPage() {
   return (
     <main className="mx-auto min-h-screen max-w-lg px-4 py-10">
       <h1 className="mb-6 text-xl font-bold text-primary">Create Engagement</h1>
+      {!configured && (
+        <p className="mb-4 rounded-lg bg-yellow-50 p-3 text-sm text-yellow-800">
+          Supabase isn&apos;t connected yet — this form will show an error on submit
+          until NEXT_PUBLIC_SUPABASE_URL and NEXT_PUBLIC_SUPABASE_ANON_KEY are set.
+        </p>
+      )}
       <form onSubmit={handleSubmit} className="space-y-4">
         <textarea
           required

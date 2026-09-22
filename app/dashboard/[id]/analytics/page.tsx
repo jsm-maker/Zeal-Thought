@@ -11,7 +11,7 @@ import {
   XAxis,
   YAxis,
 } from "recharts";
-import { getSupabase } from "@/lib/supabase/client";
+import { getSupabase, isSupabaseConfigured } from "@/lib/supabase/client";
 import type { AnalyticsPayload } from "@/types";
 
 export default function AnalyticsPage() {
@@ -23,14 +23,21 @@ export default function AnalyticsPage() {
     let cancelled = false;
 
     async function load() {
-      const { data: sessionData } = await getSupabase().auth.getSession();
-      const token = sessionData.session?.access_token;
-      if (!token) {
-        setError("You must be signed in as the facilitator to view this dashboard.");
+      if (!isSupabaseConfigured()) {
+        setError(
+          "Supabase isn't connected yet — set NEXT_PUBLIC_SUPABASE_URL and NEXT_PUBLIC_SUPABASE_ANON_KEY on this deployment."
+        );
         return;
       }
 
       try {
+        const { data: sessionData } = await getSupabase().auth.getSession();
+        const token = sessionData.session?.access_token;
+        if (!token) {
+          setError("You must be signed in as the facilitator to view this dashboard.");
+          return;
+        }
+
         const res = await fetch(`/api/engagements/${id}/analytics`, {
           headers: { Authorization: `Bearer ${token}` },
         });

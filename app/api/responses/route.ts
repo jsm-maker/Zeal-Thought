@@ -1,9 +1,12 @@
 import { NextRequest, NextResponse } from "next/server";
-import { createServerSupabase } from "@/lib/supabase/server";
+import { createServerSupabase, requireSupabaseConfig } from "@/lib/supabase/server";
 
 // POST /api/responses — save a participant's response. No auth: identified
 // only by a client-generated participant_hash, never PII.
 export async function POST(req: NextRequest) {
+  const configError = requireSupabaseConfig();
+  if (configError) return configError;
+
   const body = await req.json().catch(() => null);
   const { invite_token, participant_hash, text } = body ?? {};
 

@@ -1,5 +1,5 @@
 import { NextRequest, NextResponse } from "next/server";
-import { createServerSupabase } from "@/lib/supabase/server";
+import { createServerSupabase, requireSupabaseConfig } from "@/lib/supabase/server";
 
 // GET /api/engagements/[id]/responses — randomized responses with live
 // aggregate ratings for the rating phase. No auth; response text only,
@@ -8,6 +8,9 @@ export async function GET(
   req: NextRequest,
   { params }: { params: { id: string } }
 ) {
+  const configError = requireSupabaseConfig();
+  if (configError) return configError;
+
   const supabase = createServerSupabase();
 
   const { data: responses, error } = await supabase
