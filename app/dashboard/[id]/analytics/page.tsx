@@ -11,7 +11,7 @@ import {
   XAxis,
   YAxis,
 } from "recharts";
-import { supabase } from "@/lib/supabase/client";
+import { getSupabase } from "@/lib/supabase/client";
 import type { AnalyticsPayload } from "@/types";
 
 export default function AnalyticsPage() {
@@ -23,7 +23,7 @@ export default function AnalyticsPage() {
     let cancelled = false;
 
     async function load() {
-      const { data: sessionData } = await supabase.auth.getSession();
+      const { data: sessionData } = await getSupabase().auth.getSession();
       const token = sessionData.session?.access_token;
       if (!token) {
         setError("You must be signed in as the facilitator to view this dashboard.");

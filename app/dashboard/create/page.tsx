@@ -2,7 +2,7 @@
 
 import { FormEvent, useState } from "react";
 import { useRouter } from "next/navigation";
-import { supabase } from "@/lib/supabase/client";
+import { getSupabase } from "@/lib/supabase/client";
 
 export default function CreateEngagementPage() {
   const router = useRouter();
@@ -22,7 +22,7 @@ export default function CreateEngagementPage() {
     setSubmitting(true);
 
     try {
-      const { data: sessionData } = await supabase.auth.getSession();
+      const { data: sessionData } = await getSupabase().auth.getSession();
       const token = sessionData.session?.access_token;
       if (!token) throw new Error("You must be signed in.");
 

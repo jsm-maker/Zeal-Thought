@@ -2,7 +2,7 @@
 
 import { FormEvent, useEffect, useState } from "react";
 import Link from "next/link";
-import { supabase } from "@/lib/supabase/client";
+import { getSupabase } from "@/lib/supabase/client";
 import type { EngagementSummary } from "@/types";
 
 export default function DashboardPage() {
@@ -15,6 +15,7 @@ export default function DashboardPage() {
   const [loadError, setLoadError] = useState<string | null>(null);
 
   useEffect(() => {
+    const supabase = getSupabase();
     supabase.auth.getSession().then(({ data }) => {
       setSessionEmail(data.session?.user.email ?? null);
     });
@@ -31,7 +32,7 @@ export default function DashboardPage() {
 
   async function loadEngagements() {
     setLoadError(null);
-    const { data: sessionData } = await supabase.auth.getSession();
+    const { data: sessionData } = await getSupabase().auth.getSession();
     const token = sessionData.session?.access_token;
     if (!token) return;
 
@@ -51,13 +52,13 @@ export default function DashboardPage() {
     e.preventDefault();
     setLoginError(null);
     setLoggingIn(true);
-    const { error } = await supabase.auth.signInWithPassword({ email, password });
+    const { error } = await getSupabase().auth.signInWithPassword({ email, password });
     if (error) setLoginError(error.message);
     setLoggingIn(false);
   }
 
   async function handleLogout() {
-    await supabase.auth.signOut();
+    await getSupabase().auth.signOut();
     setEngagements([]);
   }
 
