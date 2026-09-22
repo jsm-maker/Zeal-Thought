@@ -4,6 +4,12 @@ import { useEffect, useState } from "react";
 import { useParams } from "next/navigation";
 import { StarRating } from "@/components/StarRating";
 import { getOrCreateParticipantHash } from "@/lib/participant";
+import {
+  DEMO_ENGAGEMENT_PREVIEW,
+  DEMO_RATED_RESPONSES,
+  isDemoToken,
+  loadDemoEngagement,
+} from "@/lib/demo-data";
 
 interface EngagementPreview {
   id: string;
@@ -28,8 +34,20 @@ export default function RatePage() {
   const [visibleCount, setVisibleCount] = useState(PAGE_SIZE);
   const [error, setError] = useState<string | null>(null);
   const participantHash = getOrCreateParticipantHash();
+  const demo = isDemoToken(token);
 
   useEffect(() => {
+    if (demo) {
+      const saved = loadDemoEngagement(token);
+      setEngagement({
+        id: "demo",
+        question: saved?.question || DEMO_ENGAGEMENT_PREVIEW.question,
+        description: saved?.description ?? DEMO_ENGAGEMENT_PREVIEW.description,
+      });
+      setResponses(DEMO_RATED_RESPONSES.map((r) => ({ ...r })));
+      return;
+    }
+
     let cancelled = false;
 
     async function load() {
@@ -55,10 +73,11 @@ export default function RatePage() {
     return () => {
       cancelled = true;
     };
-  }, [token]);
+  }, [token, demo]);
 
   async function rate(responseId: string, stars: number) {
     setMyRatings((prev) => ({ ...prev, [responseId]: stars }));
+    if (demo) return;
     try {
       const res = await fetch("/api/ratings", {
         method: "POST",
@@ -102,6 +121,11 @@ export default function RatePage() {
   return (
     <main className="mx-auto min-h-screen max-w-2xl px-4 py-10">
       <header className="mb-8 text-center">
+        {demo && (
+          <p className="mb-4 inline-block rounded-lg bg-yellow-50 px-3 py-1 text-xs font-semibold uppercase tracking-wide text-yellow-800">
+            Demo mode — nothing is saved
+          </p>
+        )}
         <h1 className="text-xl font-bold uppercase tracking-wide text-primary">
           Rate Ideas to Help Us Decide
         </h1>

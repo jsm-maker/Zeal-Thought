@@ -3,6 +3,7 @@
 import { FormEvent, useState } from "react";
 import { useRouter } from "next/navigation";
 import { getSupabase, isSupabaseConfigured } from "@/lib/supabase/client";
+import { generateDemoInviteToken, saveDemoEngagement } from "@/lib/demo-data";
 
 export default function CreateEngagementPage() {
   const router = useRouter();
@@ -21,6 +22,16 @@ export default function CreateEngagementPage() {
     e.preventDefault();
     setError(null);
     setSubmitting(true);
+
+    if (!configured) {
+      const token = generateDemoInviteToken();
+      saveDemoEngagement(token, { question, description: description || null, phase });
+      const link = `${window.location.origin}/invite/${token}`;
+      setInviteLink(link);
+      await navigator.clipboard.writeText(link).catch(() => {});
+      setSubmitting(false);
+      return;
+    }
 
     try {
       const { data: sessionData } = await getSupabase().auth.getSession();
@@ -79,8 +90,8 @@ export default function CreateEngagementPage() {
       <h1 className="mb-6 text-xl font-bold text-primary">Create Engagement</h1>
       {!configured && (
         <p className="mb-4 rounded-lg bg-yellow-50 p-3 text-sm text-yellow-800">
-          Supabase isn&apos;t connected yet — this form will show an error on submit
-          until NEXT_PUBLIC_SUPABASE_URL and NEXT_PUBLIC_SUPABASE_ANON_KEY are set.
+          Demo mode — Supabase isn&apos;t connected yet, so this creates a sample
+          invite link instead of a real one.
         </p>
       )}
       <form onSubmit={handleSubmit} className="space-y-4">

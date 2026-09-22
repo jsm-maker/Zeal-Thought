@@ -12,24 +12,23 @@ import {
   YAxis,
 } from "recharts";
 import { getSupabase, isSupabaseConfigured } from "@/lib/supabase/client";
+import { DEMO_ANALYTICS_BY_ID, DEMO_ENGAGEMENT_ID } from "@/lib/demo-data";
 import type { AnalyticsPayload } from "@/types";
 
 export default function AnalyticsPage() {
   const { id } = useParams<{ id: string }>();
-  const [data, setData] = useState<AnalyticsPayload | null>(null);
+  const configured = isSupabaseConfigured();
+  const [data, setData] = useState<AnalyticsPayload | null>(
+    configured ? null : DEMO_ANALYTICS_BY_ID[id] ?? DEMO_ANALYTICS_BY_ID[DEMO_ENGAGEMENT_ID]
+  );
   const [error, setError] = useState<string | null>(null);
 
   useEffect(() => {
+    if (!configured) return;
+
     let cancelled = false;
 
     async function load() {
-      if (!isSupabaseConfigured()) {
-        setError(
-          "Supabase isn't connected yet — set NEXT_PUBLIC_SUPABASE_URL and NEXT_PUBLIC_SUPABASE_ANON_KEY on this deployment."
-        );
-        return;
-      }
-
       try {
         const { data: sessionData } = await getSupabase().auth.getSession();
         const token = sessionData.session?.access_token;
@@ -53,7 +52,7 @@ export default function AnalyticsPage() {
     return () => {
       cancelled = true;
     };
-  }, [id]);
+  }, [id, configured]);
 
   function exportCsv() {
     if (!data) return;
@@ -104,6 +103,11 @@ export default function AnalyticsPage() {
   return (
     <main className="mx-auto min-h-screen max-w-4xl px-4 py-8">
       <header className="mb-6">
+        {!configured && (
+          <p className="mb-3 inline-block rounded-full bg-yellow-50 px-3 py-1 text-xs font-semibold uppercase tracking-wide text-yellow-800">
+            Demo mode — sample data
+          </p>
+        )}
         <h1 className="text-lg font-bold text-primary">COLLECTIVE VOICE | Dashboard</h1>
         <p className="mt-1 text-neutral">{data.engagement.question}</p>
         <p className="mt-1 text-sm uppercase tracking-wide text-accent">

@@ -3,6 +3,7 @@
 import { FormEvent, useEffect, useState } from "react";
 import { useParams } from "next/navigation";
 import { getOrCreateParticipantHash } from "@/lib/participant";
+import { DEMO_ENGAGEMENT_PREVIEW, isDemoToken, loadDemoEngagement } from "@/lib/demo-data";
 
 interface EngagementPreview {
   id: string;
@@ -22,8 +23,20 @@ export default function InvitePage() {
   const [submitting, setSubmitting] = useState(false);
   const [submitError, setSubmitError] = useState<string | null>(null);
   const [submitted, setSubmitted] = useState(false);
+  const demo = isDemoToken(token);
 
   useEffect(() => {
+    if (demo) {
+      const saved = loadDemoEngagement(token);
+      setEngagement({
+        id: "demo",
+        question: saved?.question || DEMO_ENGAGEMENT_PREVIEW.question,
+        description: saved?.description ?? DEMO_ENGAGEMENT_PREVIEW.description,
+        phase: saved?.phase ?? DEMO_ENGAGEMENT_PREVIEW.phase,
+      });
+      return;
+    }
+
     let cancelled = false;
 
     async function load() {
@@ -43,7 +56,7 @@ export default function InvitePage() {
     return () => {
       cancelled = true;
     };
-  }, [token]);
+  }, [token, demo]);
 
   async function handleSubmit(e: FormEvent) {
     e.preventDefault();
@@ -51,6 +64,11 @@ export default function InvitePage() {
 
     if (text.trim().length < MIN_LEN) {
       setSubmitError(`Please share at least ${MIN_LEN} characters.`);
+      return;
+    }
+
+    if (demo) {
+      setSubmitted(true);
       return;
     }
 
@@ -94,6 +112,11 @@ export default function InvitePage() {
   return (
     <main className="flex min-h-screen items-center justify-center px-4 py-10">
       <div className="w-full max-w-xl rounded-xl bg-card p-6 shadow-sm sm:p-10">
+        {demo && (
+          <p className="mb-4 rounded-lg bg-yellow-50 p-2 text-center text-xs font-semibold uppercase tracking-wide text-yellow-800">
+            Demo mode — nothing is saved
+          </p>
+        )}
         <p className="mb-1 text-sm font-semibold uppercase tracking-wide text-accent">
           Your Voice Matters
         </p>

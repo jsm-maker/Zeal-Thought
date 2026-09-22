@@ -3,26 +3,25 @@
 import { FormEvent, useEffect, useState } from "react";
 import Link from "next/link";
 import { getSupabase, isSupabaseConfigured } from "@/lib/supabase/client";
+import { DEMO_ENGAGEMENTS } from "@/lib/demo-data";
 import type { EngagementSummary } from "@/types";
-
-const NOT_CONFIGURED_MESSAGE =
-  "Supabase isn't connected yet — set NEXT_PUBLIC_SUPABASE_URL and NEXT_PUBLIC_SUPABASE_ANON_KEY on this deployment to enable login.";
 
 export default function DashboardPage() {
   const configured = isSupabaseConfigured();
-  const [sessionEmail, setSessionEmail] = useState<string | null | undefined>(undefined);
+  const [sessionEmail, setSessionEmail] = useState<string | null | undefined>(
+    configured ? undefined : "demo@zeal-ed.com"
+  );
   const [email, setEmail] = useState("");
   const [password, setPassword] = useState("");
   const [loginError, setLoginError] = useState<string | null>(null);
   const [loggingIn, setLoggingIn] = useState(false);
-  const [engagements, setEngagements] = useState<EngagementSummary[]>([]);
+  const [engagements, setEngagements] = useState<EngagementSummary[]>(
+    configured ? [] : DEMO_ENGAGEMENTS
+  );
   const [loadError, setLoadError] = useState<string | null>(null);
 
   useEffect(() => {
-    if (!configured) {
-      setSessionEmail(null);
-      return;
-    }
+    if (!configured) return;
     const supabase = getSupabase();
     supabase.auth.getSession().then(({ data }) => {
       setSessionEmail(data.session?.user.email ?? null);
@@ -34,9 +33,9 @@ export default function DashboardPage() {
   }, [configured]);
 
   useEffect(() => {
-    if (!sessionEmail) return;
+    if (!configured || !sessionEmail) return;
     loadEngagements();
-  }, [sessionEmail]);
+  }, [configured, sessionEmail]);
 
   async function loadEngagements() {
     setLoadError(null);
@@ -58,10 +57,6 @@ export default function DashboardPage() {
 
   async function handleLogin(e: FormEvent) {
     e.preventDefault();
-    if (!configured) {
-      setLoginError(NOT_CONFIGURED_MESSAGE);
-      return;
-    }
     setLoginError(null);
     setLoggingIn(true);
     const { error } = await getSupabase().auth.signInWithPassword({ email, password });
@@ -70,12 +65,11 @@ export default function DashboardPage() {
   }
 
   async function handleLogout() {
-    if (configured) await getSupabase().auth.signOut();
-    setSessionEmail(null);
+    await getSupabase().auth.signOut();
     setEngagements([]);
   }
 
-  if (sessionEmail === undefined) {
+  if (configured && sessionEmail === undefined) {
     return (
       <main className="flex min-h-screen items-center justify-center">
         <p className="text-neutral">Loading…</p>
@@ -83,7 +77,7 @@ export default function DashboardPage() {
     );
   }
 
-  if (!sessionEmail) {
+  if (configured && !sessionEmail) {
     return (
       <main className="flex min-h-screen items-center justify-center px-4">
         <form
@@ -91,11 +85,6 @@ export default function DashboardPage() {
           className="w-full max-w-sm space-y-4 rounded-xl bg-card p-8 shadow-sm"
         >
           <h1 className="text-xl font-bold text-primary">Facilitator Login</h1>
-          {!configured && (
-            <p className="rounded-lg bg-yellow-50 p-3 text-sm text-yellow-800">
-              {NOT_CONFIGURED_MESSAGE}
-            </p>
-          )}
           <input
             type="email"
             required
@@ -129,10 +118,24 @@ export default function DashboardPage() {
     <main className="mx-auto min-h-screen max-w-4xl px-4 py-8">
       <header className="mb-8 flex items-center justify-between">
         <h1 className="text-xl font-bold text-primary">Collective Voice | Dashboard</h1>
-        <button onClick={handleLogout} className="text-sm font-semibold text-neutral hover:text-primary">
-          Logout
-        </button>
+        {configured ? (
+          <button onClick={handleLogout} className="text-sm font-semibold text-neutral hover:text-primary">
+            Logout
+          </button>
+        ) : (
+          <span className="rounded-full bg-yellow-50 px-3 py-1 text-xs font-semibold uppercase tracking-wide text-yellow-800">
+            Demo mode
+          </span>
+        )}
       </header>
+
+      {!configured && (
+        <p className="mb-6 rounded-lg bg-yellow-50 p-3 text-sm text-yellow-800">
+          Supabase isn&apos;t connected yet, so login is skipped and this dashboard is
+          showing sample data. Connect NEXT_PUBLIC_SUPABASE_URL and
+          NEXT_PUBLIC_SUPABASE_ANON_KEY to switch to real facilitator accounts.
+        </p>
+      )}
 
       <div className="mb-6 flex justify-end">
         <Link
